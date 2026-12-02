@@ -622,12 +622,12 @@ function act(a: string) {
           </button>
         </div>
       </div>
-      <div class="card">
+      <div
+        v-if="feed.todos?.length"
+        class="card"
+      >
         <h4>План</h4>
-        <ul
-          v-if="feed.todos?.length"
-          class="todos"
-        >
+        <ul class="todos">
           <li
             v-for="(td, j) in feed.todos"
             :key="j"
@@ -636,12 +636,6 @@ function act(a: string) {
             {{ td.content }}
           </li>
         </ul>
-        <div
-          v-else
-          class="small"
-        >
-          Появится, когда бот его составит
-        </div>
       </div>
       <div class="card">
         <h4>
