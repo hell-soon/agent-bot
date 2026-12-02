@@ -85,66 +85,174 @@ onUnmounted(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="grp">
+  <section class="grp">
     <h4>Версия панели</h4>
-    <p v-if="state">
-      Текущая версия · {{ state.current.slice(0, 8) || 'неизвестна' }}
-    </p>
-    <p v-if="state?.available">
-      Доступна версия · {{ state.available.slice(0, 8) }}
-    </p>
-    <p v-if="state && !state.supported">
-      Для обновления запустите панель командой <code>bot ui</code>.
-    </p>
-    <p v-if="state && labels[state.phase]">
-      {{ labels[state.phase] }}
-    </p>
-    <p
-      v-if="state?.error || error"
-      role="status"
-    >
-      {{ state?.error || error }}
-    </p>
-    <div
-      v-if="state?.supported"
-      class="set"
-    >
-      <label
-        class="lbl"
-        for="panel-auto-update"
+    <div class="update-card">
+      <div
+        v-if="state"
+        class="versions"
       >
-        Обновлять панель автоматически<small>Проверка при запуске и каждые 15 минут.</small>
-      </label>
-      <input
-        id="panel-auto-update"
-        type="checkbox"
-        :checked="state.automatic"
-        :disabled="pending"
-        @change="saveAutomatic"
+        <div>
+          <small>Текущая версия</small>
+          <code>{{ state.current.slice(0, 8) || 'неизвестна' }}</code>
+        </div>
+        <div v-if="state.available">
+          <small>Доступна версия</small>
+          <code class="available">{{ state.available.slice(0, 8) }}</code>
+        </div>
+      </div>
+
+      <div
+        class="status"
+        role="status"
       >
+        <p
+          v-if="state?.error || error"
+          class="bad-t"
+        >
+          {{ state?.error || error }}
+        </p>
+        <p v-else-if="!state">
+          Загружаем сведения о версии…
+        </p>
+        <p v-else-if="!state.supported">
+          Для обновления запустите панель командой <code>bot ui</code>.
+        </p>
+        <p v-else-if="labels[state.phase]">
+          {{ labels[state.phase] }}
+        </p>
+      </div>
+
+      <template v-if="state?.supported">
+        <div class="set auto-update">
+          <label
+            class="lbl"
+            for="panel-auto-update"
+          >
+            Автообновление
+            <small id="panel-auto-update-hint">Проверка при запуске и каждые 15 минут.</small>
+          </label>
+          <span class="sw">
+            <input
+              id="panel-auto-update"
+              type="checkbox"
+              role="switch"
+              aria-describedby="panel-auto-update-hint"
+              :checked="state.automatic"
+              :disabled="pending"
+              @change="saveAutomatic"
+            >
+            <span aria-hidden="true" />
+          </span>
+        </div>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="btn"
+            :class="{ primary: !state.available && !updated }"
+            :disabled="busy"
+            @click="run('check')"
+          >
+            Проверить обновления
+          </button>
+          <button
+            v-if="state.available"
+            type="button"
+            class="btn primary"
+            :disabled="busy"
+            @click="run('install')"
+          >
+            Обновить панель
+          </button>
+        </div>
+
+        <div
+          v-if="updated"
+          class="reload"
+        >
+          <p>Новая версия установлена. Перезагрузите страницу, чтобы её открыть.</p>
+          <button
+            type="button"
+            class="btn primary"
+            @click="reload"
+          >
+            Перезагрузить страницу
+          </button>
+        </div>
+      </template>
     </div>
-    <div
-      v-if="state?.supported"
-      class="seg"
-    >
-      <button
-        :disabled="busy"
-        @click="run('check')"
-      >
-        Проверить сейчас
-      </button>
-      <button
-        :disabled="busy || !state.available"
-        @click="run('install')"
-      >
-        Обновить
-      </button>
-      <button
-        v-if="updated"
-        @click="reload"
-      >
-        Перезагрузить страницу
-      </button>
-    </div>
-  </div>
+  </section>
 </template>
+
+<style scoped>
+.update-card {
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.versions,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.versions small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.versions code {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--sunk);
+}
+
+.versions .available {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.status p {
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.auto-update {
+  margin-top: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sw input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.sw input:disabled {
+  cursor: default;
+}
+
+.actions {
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.reload {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.reload p {
+  margin: 0 0 8px;
+}
+</style>
